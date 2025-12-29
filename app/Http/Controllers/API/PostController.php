@@ -130,7 +130,7 @@ class PostController extends Controller
             }
            
             $image = $request->image;
-            $extension = $image->getClientOriginExtension();
+            $extension = $image->getClientOriginalExtension();
             $imageName = time().'.'.$extension;
             $path = $image->move(public_path().'/uploads',$imageName);
         }

@@ -76,7 +76,7 @@
                         <img src="" alt="image" id="postImage" width="50px" height="50px">
                         <label class="form-label" for="">Upload Image</label>
                         <br>
-                        <input type="file" class="form-control" id="editimage">
+                        <input type="file" class="form-control" id="editimage" accept="image/*">
                     </div>
                     
                 </div>
@@ -102,6 +102,28 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
+            </div>
+        </div>
+    </div>
+    <!-- Delete -modal -->
+    <div class="modal fade" id="deletePost" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="deleteModalLabel">Delete Post</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="deletePostModal">
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this post?</p>
+                    <input type="hidden" id="post-id" value="">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+                    <button type="button" class="btn btn-danger" id="delete-post" data-bs-dismiss="modal">Yes</button>
+
+                </div>
+            </form>
             </div>
         </div>
     </div>
@@ -157,7 +179,7 @@
                                     <td>
                                        <button class="btn btn-primary" class="btn btn-primary" data-bs-postid="${post.id}" data-bs-toggle="modal" data-bs-target="#singlePost">View</button>
                                        <button type="button" class="btn btn-success" data-bs-postid="${post.id}" data-bs-toggle="modal" data-bs-target="#updatePostModal">Update</button>
-                                       <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deletePost">Delete</button>    
+                                       <button type="button" class="btn btn-danger" data-bs-postid="${post.id}" data-bs-toggle="modal" data-bs-target="#deletePost">Delete</button>    
 
                                     </td>
                                 </tr>`;
@@ -192,8 +214,6 @@
                 }).then(response => response.json())
                 .then(data =>{
                     var postData = data.data.post[0];
-                    
-                    console.log(data);
 
                     modalBody.innerHTML =`
                                 Title: ${postData.title},
@@ -241,7 +261,6 @@
                     }
                 })
                 .then(response => response.json()).then(data => {
-                    console.log(data);
                     if(data.status == true){
                         addPost.hide();
                         $('body').removeClass('modal-open');
@@ -260,7 +279,6 @@
                 const button = event.relatedTarget
                 const id = button.getAttribute('data-bs-postid');
                 const token = localStorage.getItem('api_token');
-                console.log(id);
 
                 fetch(`/api/post/${id}`,{
                     method: 'GET',
@@ -270,8 +288,7 @@
                     }
                 }).then(response => response.json()).then(data =>{
                     const postData = data.data.post[0];
-                    console.log(postData.description);
-                    document.querySelector('#postid').value =postData.id;
+                    document.querySelector('#postid').value = postData.id;
                     document.querySelector('#edittitle').value = postData.title;
                     document.querySelector('#editdescription').value=postData.description;
                     document.querySelector('#postImage').src=`/uploads/${postData.image}`;
@@ -283,7 +300,75 @@
         }
 
         //updateForm modal
+        var updatePost = document.querySelector('#updatePost');
 
+        updatePost.onsubmit = async (e) =>{
+            e.preventDefault();
+             var id = document.querySelector('#postid').value;
+             var title = document.querySelector('#edittitle').value;
+            var description = document.querySelector('#editdescription').value;
+            console.log(id);
+            const token = localStorage.getItem('api_token');
+
+            var formdata = new FormData();
+
+            formdata.append('id',id);
+            formdata.append('title',title);
+            formdata.append('description',description);
+            if(!document.querySelector('#editimage').files[0] == ''){
+                 var image = document.querySelector('#editimage').files[0];
+                 formdata.append('image',image)
+            }
+
+            let response = await fetch(`/api/post/${id}`,{
+                method: 'POST',
+                body : formdata,
+                headers:{
+                    'Authorization' : `Bearer ${token}`,
+                    'X-HTTP-Method-Override' : 'PUT'
+                }
+            }).then(response => response.json()).then(data => {
+                console.log(data);
+                window.location.href="http://127.0.0.1:8000/allpost";
+            })
+           
+
+        }
+        
+        var deleteId ="";
+        const deleteModal = document.querySelector('#deletePost');
+        if(deleteModal){
+             deleteModal.addEventListener('show.bs.modal', event => {
+                const button = event.relatedTarget
+                deleteId = button.getAttribute('data-bs-postid');
+                
+                //deleteId =  document.querySelector('#post-id').value = id;
+             })
+        }
+
+        document.querySelector('#delete-post').addEventListener('click',function(){
+           
+            const token = localStorage.getItem('api_token');
+            
+            fetch(`/api/post/${deleteId}`,{
+                method:'DELETE',
+                headers:{
+                    'Authorization' : `Bearer ${token}`
+                }
+            }).then(response => response.json()).then(data => {
+                console.log(data);
+            })
+        })
+
+       /*  updatePost.addEventListener('click',function(e){
+            e.preventDefault();
+            console.log(123);
+            var title = document.querySelector('#edittitle').value;
+            var description = document.querySelector('#editdescription').value;
+            var title = document.querySelector('#editimage').value;
+
+            console.log(description);
+        }) */
 
 
 
